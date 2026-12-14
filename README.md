@@ -107,11 +107,19 @@ In Meta: **WhatsApp → Configuration → Webhook → Edit**:
 
 ### Option A: free to start (Vercel + Supabase)
 
-1. Push this project to GitHub, then import it at <https://vercel.com/new>.
-2. In Vercel → Project → Settings → Environment Variables, add everything from your `.env`,
-   but set **`WEBHOOK_MODE=inline`**. Vercel can't run an always-on worker, so in this mode the
-   webhook saves messages itself.
-3. Deploy, then change the Meta webhook URL to `https://YOUR-APP.vercel.app/api/webhook`.
+1. Import this GitHub repo at <https://vercel.com/new> (Framework: Next.js, no other settings needed).
+2. In Supabase click **Connect** and copy the **Transaction pooler** connection string (port `6543`).
+   Serverless functions open many short connections, and the transaction pooler handles that best.
+3. In Vercel → Project → Settings → Environment Variables, add these for **Production**:
+   `DATABASE_URL` (the 6543 string), `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`,
+   `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`, `INBOX_USER`, `INBOX_PASSWORD`, and
+   **`WEBHOOK_MODE=inline`**. Vercel can't run an always-on worker, so in this mode the webhook
+   saves messages itself.
+4. Redeploy (Deployments → ⋯ → Redeploy). Production builds run `npm run db:migrate` first
+   (see the `vercel-build` script), so the tables are created for you. Preview builds skip it.
+5. Optional: Settings → Domains → add a subdomain such as `whatsapp.example.com`, and add the
+   `CNAME` record Vercel shows at your DNS provider.
+6. In Meta set the Callback URL to `https://YOUR-DOMAIN/api/webhook`.
 
 ### Option B: cheapest when you grow (your own server)
 
