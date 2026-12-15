@@ -1,17 +1,33 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { authEnv } from "@/lib/env";
+import { SESSION_COOKIE, unseal } from "@/lib/auth/seal";
 
 /**
- * Simple password protection for the inbox (browser shows a login box).
+ * Login check for every page.
+ * - Zitadel login (ZITADEL_ISSUER set): no valid session cookie -> sent to the Zitadel login page.
+ * - Otherwise the old shared username and password (browser login box).
+ * Pages and server actions also check the person's role themselves (requirePermission).
  * The webhook is NOT protected here: Meta must reach it, and it checks Meta's signature instead.
  */
-export function proxy(req: NextRequest) {
-  const user = process.env.INBOX_USER;
-  const pass = process.env.INBOX_PASSWORD;
-  if (!user || !pass) return new NextResponse("Set INBOX_USER and INBOX_PASSWORD in .env", { status: 500 });
+export async function proxy(req: NextRequest) {
+  let auth;
+  try {
+    auth = authEnv();
+  } catch (err) {
+    return new NextResponse(String((err as Error).message), { status: 500 });
+  }
+
+  if (auth.mode === "zitadel") {
+    if (await unseal(req.cookies.get(SESSION_COOKIE)?.value, auth.SESSION_SECRET)) return NextResponse.next();
+    if (req.method !== "GET") return new NextResponse("Your session ended. Please reload the page.", { status: 401 });
+    const login = new URL("/api/auth/login", req.url);
+    login.searchParams.set("returnTo", req.nextUrl.pathname + req.nextUrl.search);
+    return NextResponse.redirect(login);
+  }
 
   const header = req.headers.get("authorization") ?? "";
   const [scheme, encoded] = header.split(" ");
-  if (scheme === "Basic" && encoded && safeEqual(decode(encoded), `${user}:${pass}`)) {
+  if (scheme === "Basic" && encoded && safeEqual(decode(encoded), `${auth.INBOX_USER}:${auth.INBOX_PASSWORD}`)) {
     return NextResponse.next();
   }
   return new NextResponse("Login required", {
@@ -36,6 +52,6 @@ function safeEqual(a: string, b: string) {
 }
 
 export const config = {
-  // Everything except the webhook, Next.js internals and the favicon.
-  matcher: ["/((?!api/webhook|_next/static|_next/image|favicon.ico).*)"],
+  // Everything except the webhook, the login routes, the signed-out page, Next.js internals and the favicon.
+  matcher: ["/((?!api/webhook|api/auth|signed-out|_next/static|_next/image|favicon.ico).*)"],
 };
