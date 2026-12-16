@@ -10,7 +10,7 @@ What works today:
 - Sends text replies and approved **template** messages
 - Shows delivery ticks: sent ✓, delivered ✓✓, read, or failed (with the reason)
 - Blocks free-text replies after WhatsApp's 24-hour window, and tells you to use a template
-- Inbox web page with a login box (username + password)
+- Inbox web page with sign-in through **Zitadel** (own account per person, roles: owner, admin, agent, viewer), or a shared username and password until Zitadel is set up
 - Placeholder for Meta **Embedded Signup** (for onboarding customer businesses later)
 
 ## How it fits together
@@ -71,7 +71,7 @@ there's no extra service like Redis to pay for, because the queue lives in the s
    - **Phone number ID** → `WHATSAPP_PHONE_NUMBER_ID`
 3. Go to **App Settings → Basic**, click "Show" next to **App Secret**, copy it to `WHATSAPP_APP_SECRET`.
 4. Make up a long random text for `WHATSAPP_VERIFY_TOKEN` (for example, mash the keyboard).
-5. Choose an inbox login: `INBOX_USER` and `INBOX_PASSWORD`.
+5. Choose an inbox login: `INBOX_USER` and `INBOX_PASSWORD`. (Later, switch to proper accounts with [docs/zitadel-setup.md](docs/zitadel-setup.md).)
 6. On the API Setup page, add your own phone number as a test recipient (the test number can only message numbers you add there).
 
 ## 4. Run it
@@ -112,7 +112,8 @@ In Meta: **WhatsApp → Configuration → Webhook → Edit**:
    Serverless functions open many short connections, and the transaction pooler handles that best.
 3. In Vercel → Project → Settings → Environment Variables, add these for **Production**:
    `DATABASE_URL` (the 6543 string), `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`,
-   `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`, `INBOX_USER`, `INBOX_PASSWORD`, and
+   `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`, `INBOX_USER`, `INBOX_PASSWORD` (or the Zitadel
+   settings from [docs/zitadel-setup.md](docs/zitadel-setup.md)), and
    **`WEBHOOK_MODE=inline`**. Vercel can't run an always-on worker, so in this mode the webhook
    saves messages itself.
 4. Redeploy (Deployments → ⋯ → Redeploy). Production builds run `npm run db:migrate` first
@@ -159,14 +160,17 @@ src/lib/outbound.ts              Sends a message and saves it
 src/lib/queue.ts                 The Postgres queue
 src/worker/index.ts              The background worker
 src/db/schema.ts                 Database tables
-src/proxy.ts                     Inbox login
+src/proxy.ts                     Login check for every page
+src/lib/auth/                    Zitadel login, sessions, roles and permissions
+src/app/api/auth/                Login, callback and logout routes
+docs/zitadel-setup.md            How to set up Zitadel
 drizzle/                         Database change files
 ```
 
 ## Not built yet (next steps)
 
 - Embedded Signup, so each customer business connects its own number (multi-business support)
-- Proper user accounts instead of one shared login
+- Each company seeing only its own chats (companies, per-company data)
 - Images, documents and other media
 - Template management (create and check approval status from the app)
 - Live updates instead of refreshing every 5 seconds

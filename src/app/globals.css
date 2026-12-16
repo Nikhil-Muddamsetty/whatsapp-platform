@@ -24,3 +24,7 @@ button { background: #128c7e; color: white; border: none; cursor: pointer; }
 .composer input[name="body"] { flex: 1; }
 .composer.template { padding-top: 0; }
 .composer.template input[name="name"] { flex: 1; }
+.notice { max-width: 420px; margin: 20vh auto; background: white; padding: 24px; border-radius: 8px; }
+.notice h1 { font-size: 20px; margin-top: 0; }
+.who { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 0 16px 12px; font-size: 13px; }
+.who form button { padding: 4px 8px; font-size: 12px; }

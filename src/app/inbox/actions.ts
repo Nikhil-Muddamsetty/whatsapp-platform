@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { requirePermission } from "@/lib/auth/session";
 import { conversationFor, sendAndStore } from "@/lib/outbound";
 
 function back(conversationId: string, error: string | null): never {
@@ -13,6 +14,7 @@ function back(conversationId: string, error: string | null): never {
 const textForm = z.object({ conversationId: z.uuid(), body: z.string().trim().min(1).max(4096) });
 
 export async function sendTextAction(form: FormData) {
+  await requirePermission("chat.reply");
   const data = textForm.parse(Object.fromEntries(form));
   back(data.conversationId, await sendAndStore(data.conversationId, { kind: "text", body: data.body }));
 }
@@ -24,6 +26,7 @@ const templateForm = z.object({
 });
 
 export async function sendTemplateAction(form: FormData) {
+  await requirePermission("chat.reply");
   const data = templateForm.parse(Object.fromEntries(form));
   back(data.conversationId, await sendAndStore(data.conversationId, { kind: "template", ...data }));
 }
@@ -39,6 +42,7 @@ const newChatForm = z.object({
 });
 
 export async function startChatAction(form: FormData) {
+  await requirePermission("chat.start");
   const data = newChatForm.parse(Object.fromEntries(form));
   const conversation = await conversationFor(data.phone);
   back(conversation.id, await sendAndStore(conversation.id, { kind: "template", name: data.name, language: data.language }));
